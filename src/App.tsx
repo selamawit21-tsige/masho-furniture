@@ -116,8 +116,25 @@ export default function App() {
   });
   const [isScrolled, setIsScrolled] = useState(false);
   const [heroSlide, setHeroSlide] = useState(0);
-  const [activeView, setActiveView] = useState<'catalog' | 'works' | 'order' | 'admin'>('catalog');
+  const [activeView, setActiveView] = useState<'catalog' | 'works' | 'order' | 'admin'>(() =>
+    window.location.pathname.replace(/\/+$/, '') === '/admin' ? 'admin' : 'catalog'
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveView(window.location.pathname.replace(/\/+$/, '') === '/admin' ? 'admin' : 'catalog');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    const nextPath = activeView === 'admin' ? '/admin' : '/';
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+  }, [activeView]);
 
   // Collections filtering
   const [categoryFilter, setCategoryFilter] = useState<'all' | ProductCategory>('all');

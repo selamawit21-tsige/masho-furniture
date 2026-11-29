@@ -18,6 +18,12 @@ npm run dev
 
 The site is available at `http://localhost:3000`.
 
+## Admin route
+
+Open `/admin` directly (for example, `http://localhost:3000/admin`). The admin portal is not linked from the public navigation; Supabase sign-in and the `admin_users` allowlist still control access.
+
+The Vercel rewrite in `vercel.json` serves the SPA entry point for direct `/admin` requests. If deploying to another static host, configure its equivalent rewrite so `/admin` returns `index.html`.
+
 ## Supabase setup
 
 1. Copy `.env.example` to `.env.local`.
