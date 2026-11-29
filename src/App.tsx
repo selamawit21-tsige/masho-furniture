@@ -69,6 +69,8 @@ import {
 } from './utils/supabaseData';
 import {
   TELEGRAM_BASE_URL,
+  TELEGRAM_CHANNEL_URL,
+  TELEGRAM_CHANNEL_USERNAME,
   TELEGRAM_HANDLE,
   TELEGRAM_USERNAME,
   buildTelegramUrl,
@@ -1908,6 +1910,17 @@ export default function App() {
                       >
                         <Send className="w-4 h-4 text-[#C49A6C]" />
                         t.me/{TELEGRAM_USERNAME}
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href={TELEGRAM_CHANNEL_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-[#E2DDD5] hover:text-[#C49A6C] transition-colors"
+                      >
+                        <Send className="w-4 h-4 text-[#C49A6C]" />
+                        t.me/{TELEGRAM_CHANNEL_USERNAME}
                       </a>
                     </li>
                     <li>
