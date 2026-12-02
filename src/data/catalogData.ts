@@ -746,11 +746,12 @@ export const UI_COPY = {
     calculator: {
       eyebrow: 'ETB BUDGET ESTIMATOR',
       title: 'Estimate your custom woodwork.',
-      subtitle: 'Select category, finish, and surface area for an instant ETB estimate.',
+      subtitle:
+        'Enter the visible furniture dimensions to see which areas are counted, then compare material prices.',
       stepCategory: '1. Furniture Category',
       stepShape: '2. Kitchen Shape',
       stepMaterial: '3. Material Finish',
-      stepArea: '4. Woodwork Area (m²)',
+      stepArea: '4. Enter Dimensions (cm)',
       stepVat: 'Include 15% VAT',
       totalLabel: 'Estimated Woodwork Total',
       vatNoteOn: 'Includes 15% Ethiopian VAT',
@@ -870,11 +871,11 @@ export const UI_COPY = {
     calculator: {
       eyebrow: 'የዋጋ ግምት ማስያ (ETB)',
       title: 'የእንጨት ሥራዎን ዋጋ ያስሉ።',
-      subtitle: 'ምድብ፣ ማቴሪያል እና ስፋት በመምረጥ ፈጣን የዋጋ ግምት ያግኙ።',
+      subtitle: 'የሚታዩትን ልኬቶች ያስገቡ፤ የሚቆጠረውን ስፋትና የማቴሪያል ዋጋ ይመልከቱ።',
       stepCategory: '1. የምርት ዓይነት',
       stepShape: '2. የኪችን ቅርጽ',
       stepMaterial: '3. ማቴሪያል',
-      stepArea: '4. ስፋት (ካ.ሜ)',
+      stepArea: '4. ልኬቶችን ያስገቡ (ሴ.ሜ)',
       stepVat: '15% ተእታ (VAT) ይካተት',
       totalLabel: 'የሚገመተው ጠቅላላ ዋጋ',
       vatNoteOn: '15% ተእታን ያካትታል',

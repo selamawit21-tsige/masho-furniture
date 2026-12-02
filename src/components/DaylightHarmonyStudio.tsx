@@ -12,9 +12,22 @@ import {
 
 type LightingMode = 'morning' | 'golden' | 'night';
 
+export interface ArchitecturalPairingSelection {
+  floorMaterial: string;
+  floorColor: string;
+  wallTone: string;
+  wallColor: string;
+  cabinetryFinish: string;
+  lighting: string;
+}
+
 interface DaylightHarmonyStudioProps {
   lang: Language;
-  onOrderPairing: (category: ProductCategory, material: MaterialId) => void;
+  onOrderPairing: (
+    category: ProductCategory,
+    material: MaterialId,
+    pairing: ArchitecturalPairingSelection
+  ) => void;
   onOpenWorks: () => void;
 }
 
@@ -196,6 +209,8 @@ export const DaylightHarmonyStudio: React.FC<DaylightHarmonyStudioProps> = ({
                   <img
                     src={previewImage}
                     alt="3000K Night Preview"
+                    loading="lazy"
+                    decoding="async"
                     className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${LIGHT_PRESETS.night.filterClass}`}
                   />
                   {/* Warm 3000K LED Radial Pool Overlay on Night Side */}
@@ -215,6 +230,8 @@ export const DaylightHarmonyStudio: React.FC<DaylightHarmonyStudioProps> = ({
                     <img
                       src={previewImage}
                       alt="Addis Morning Sunlight Preview"
+                      loading="lazy"
+                      decoding="async"
                       className={`h-full w-full object-cover ${LIGHT_PRESETS.morning.filterClass}`}
                     />
                   </div>
@@ -246,6 +263,8 @@ export const DaylightHarmonyStudio: React.FC<DaylightHarmonyStudioProps> = ({
                   <img
                     src={previewImage}
                     alt={`${CATEGORY_INFO[category].nameEn} under ${activeLight.labelEn}`}
+                    loading="lazy"
+                    decoding="async"
                     className={`h-full w-full object-cover transition-all duration-700 ${activeLight.filterClass}`}
                   />
                   {/* Directional Natural Light or 3000K LED Overlay */}
@@ -443,6 +462,7 @@ export const DaylightHarmonyStudio: React.FC<DaylightHarmonyStudioProps> = ({
                         style={{ backgroundColor: sw.hex }}
                         title={lang === 'en' ? sw.nameEn : sw.nameAm}
                         aria-label={sw.nameEn}
+                        aria-pressed={floorId === sw.id}
                       />
                     ))}
                   </div>
@@ -471,6 +491,7 @@ export const DaylightHarmonyStudio: React.FC<DaylightHarmonyStudioProps> = ({
                         style={{ backgroundColor: sw.hex }}
                         title={lang === 'en' ? sw.nameEn : sw.nameAm}
                         aria-label={sw.nameEn}
+                        aria-pressed={wallId === sw.id}
                       />
                     ))}
                   </div>
@@ -499,7 +520,16 @@ export const DaylightHarmonyStudio: React.FC<DaylightHarmonyStudioProps> = ({
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => onOrderPairing(category, material)}
+                onClick={() =>
+                  onOrderPairing(category, material, {
+                    floorMaterial: activeFloor.nameEn,
+                    floorColor: activeFloor.hex,
+                    wallTone: activeWall.nameEn,
+                    wallColor: activeWall.hex,
+                    cabinetryFinish: activeMat.nameEn,
+                    lighting: `${activeLight.labelEn} (${activeLight.time})`,
+                  })
+                }
                 className="inline-flex items-center justify-center gap-2 bg-[#181818] dark:bg-[#C49A6C] px-4 py-3 text-xs font-semibold text-[#F7F5F0] dark:text-[#1B1410] hover:bg-[#C49A6C] hover:text-[#181818] transition-colors cursor-pointer"
               >
                 <span>{copy.orderPairing}</span>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Box,
@@ -19,16 +19,11 @@ import {
 } from 'lucide-react';
 import openbarExteriorImg from './assets/images/openbar_exterior_masho_1795693397158.jpg';
 import tvunitExteriorImg from './assets/images/tvunit_exterior_masho_1795693396066.jpg';
-import { AdminPortalPage } from './components/AdminPortalPage';
-import { AdminSignIn } from './components/AdminSignIn';
-import { DaylightHarmonyStudio } from './components/DaylightHarmonyStudio';
+import { AreaMeasurementGuide } from './components/AreaMeasurementGuide';
 import { FloatingContactWidget } from './components/FloatingContactWidget';
 import { MashoLogo } from './components/MashoLogo';
-import { OrderPage } from './components/OrderPage';
 import { RatingModal } from './components/RatingModal';
-import { Showroom3D } from './components/Showroom3D';
-import { UnifiedBeforeAfterShowcase } from './components/UnifiedBeforeAfterShowcase';
-import { WorksGalleryPage } from './components/WorksGalleryPage';
+import type { ArchitecturalPairingSelection } from './components/DaylightHarmonyStudio';
 import {
   CATALOG_PRODUCTS,
   CATEGORY_INFO,
@@ -76,6 +71,69 @@ import {
   buildTelegramUrl,
   triggerTelegramSend,
 } from './utils/telegram';
+
+const AdminPortalPage = lazy(() =>
+  import('./components/AdminPortalPage').then((module) => ({ default: module.AdminPortalPage }))
+);
+const AdminSignIn = lazy(() =>
+  import('./components/AdminSignIn').then((module) => ({ default: module.AdminSignIn }))
+);
+const DaylightHarmonyStudio = lazy(() =>
+  import('./components/DaylightHarmonyStudio').then((module) => ({
+    default: module.DaylightHarmonyStudio,
+  }))
+);
+const OrderPage = lazy(() =>
+  import('./components/OrderPage').then((module) => ({ default: module.OrderPage }))
+);
+const Showroom3D = lazy(() =>
+  import('./components/Showroom3D').then((module) => ({ default: module.Showroom3D }))
+);
+const UnifiedBeforeAfterShowcase = lazy(() =>
+  import('./components/UnifiedBeforeAfterShowcase').then((module) => ({
+    default: module.UnifiedBeforeAfterShowcase,
+  }))
+);
+const WorksGalleryPage = lazy(() =>
+  import('./components/WorksGalleryPage').then((module) => ({ default: module.WorksGalleryPage }))
+);
+
+function DeferredMount({
+  children,
+  fallback,
+  rootMargin = '400px 0px',
+}: {
+  children: React.ReactNode;
+  fallback: React.ReactNode;
+  rootMargin?: string;
+}) {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const [isNearViewport, setIsNearViewport] = useState(false);
+
+  useEffect(() => {
+    const node = mountRef.current;
+    if (!node) return;
+    if (!('IntersectionObserver' in window)) {
+      setIsNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setIsNearViewport(true);
+        observer.disconnect();
+      }
+    }, { rootMargin });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [rootMargin]);
+
+  return (
+    <div ref={mountRef}>
+      {isNearViewport ? <Suspense fallback={fallback}>{children}</Suspense> : fallback}
+    </div>
+  );
+}
 
 const THEME_STORAGE_KEY = 'masho_theme_v1';
 const MISSING_SUPABASE_SCHEMA_ERROR =
@@ -150,10 +208,84 @@ export default function App() {
 
   // Budget Calculator state
   const [calcCategory, setCalcCategory] = useState<ProductCategory>('kitchen');
-  const [calcLayout, setCalcLayout] = useState<KitchenLayout>('l-shaped');
+  const [calcLayout, setCalcLayout] = useState<KitchenLayout>('straight');
   const [calcMaterial, setCalcMaterial] = useState<MaterialId>('mixed');
-  const [calcArea, setCalcArea] = useState<number>(12);
+  const [calcPairing, setCalcPairing] = useState<ArchitecturalPairingSelection | null>(null);
+  const [calcMeasurementChecks, setCalcMeasurementChecks] = useState<Record<string, string>>({});
+  const [calcDimensions, setCalcDimensions] = useState({
+    kitchen: {
+      mainRunSectionsCm: [30, 60, 120],
+      sideRun1Cm: 200,
+      sideRun2Cm: 200,
+      upperHeightCm: 120,
+      backsplashHeightCm: 60,
+      baseHeightCm: 90,
+    },
+    closet: { widthCm: 300, heightCm: 240 },
+    'tv-unit': { widthCm: 300, heightCm: 220, tvSizeIn: 55 },
+    'open-bar': { widthCm: 240, heightCm: 210 },
+  });
   const [calcVat, setCalcVat] = useState<boolean>(true);
+
+  const updateFurnitureDimension = (field: 'widthCm' | 'heightCm', value: number) => {
+    if (calcCategory === 'kitchen') return;
+    setCalcDimensions((current) => {
+      if (calcCategory === 'closet') {
+        return { ...current, closet: { ...current.closet, [field]: value } };
+      }
+      if (calcCategory === 'tv-unit') {
+        return { ...current, 'tv-unit': { ...current['tv-unit'], [field]: value } };
+      }
+      return { ...current, 'open-bar': { ...current['open-bar'], [field]: value } };
+    });
+  };
+
+  const updateKitchenSection = (index: number, value: number) => {
+    setCalcDimensions((current) => ({
+      ...current,
+      kitchen: {
+        ...current.kitchen,
+        mainRunSectionsCm: current.kitchen.mainRunSectionsCm.map((section, sectionIndex) =>
+          sectionIndex === index ? value : section
+        ),
+      },
+    }));
+  };
+
+  const updateKitchenDimension = (
+    field: 'sideRun1Cm' | 'sideRun2Cm' | 'upperHeightCm' | 'backsplashHeightCm' | 'baseHeightCm',
+    value: number
+  ) => {
+    setCalcDimensions((current) => ({
+      ...current,
+      kitchen: { ...current.kitchen, [field]: value },
+    }));
+  };
+
+  const addKitchenSection = () => {
+    setCalcDimensions((current) => ({
+      ...current,
+      kitchen: {
+        ...current.kitchen,
+        mainRunSectionsCm: [...current.kitchen.mainRunSectionsCm, 30],
+      },
+    }));
+  };
+
+  const removeKitchenSection = (index: number) => {
+    setCalcDimensions((current) => {
+      if (current.kitchen.mainRunSectionsCm.length <= 1) return current;
+      return {
+        ...current,
+        kitchen: {
+          ...current.kitchen,
+          mainRunSectionsCm: current.kitchen.mainRunSectionsCm.filter(
+            (_, sectionIndex) => sectionIndex !== index
+          ),
+        },
+      };
+    });
+  };
 
   // Order Page initial selection state
   const [orderDraft, setOrderDraft] = useState<{
@@ -162,12 +294,14 @@ export default function App() {
     material: MaterialId;
     areaM2: number;
     includeVat: boolean;
+    notes: string;
   }>({
     category: 'kitchen',
     layout: 'l-shaped',
     material: 'mixed',
     areaM2: 12,
     includeVat: true,
+    notes: '',
   });
 
   const [reviews, setReviews] = useState<ProductReview[]>([]);
@@ -363,11 +497,98 @@ export default function App() {
 
   // Calculator totals
   const calcMatSpec = MATERIALS[calcMaterial];
+  const calcMainRunCm = calcDimensions.kitchen.mainRunSectionsCm.reduce(
+    (total, section) => total + section,
+    0
+  );
+  const calcTotalRunCm =
+    calcMainRunCm +
+    (calcLayout === 'straight' ? 0 : calcDimensions.kitchen.sideRun1Cm) +
+    (calcLayout === 'u-shaped' ? calcDimensions.kitchen.sideRun2Cm : 0);
+  const calcFurnitureDimensions =
+    calcCategory === 'kitchen' ? calcDimensions.closet : calcDimensions[calcCategory];
+  const tvDiagonalCm = calcDimensions['tv-unit'].tvSizeIn * 2.54;
+  const tvOpeningWidthCm = (tvDiagonalCm * 16) / Math.sqrt(16 ** 2 + 9 ** 2);
+  const tvOpeningHeightCm = (tvDiagonalCm * 9) / Math.sqrt(16 ** 2 + 9 ** 2);
+  const calcArea = Number(
+    (
+      calcCategory === 'kitchen'
+        ? (calcTotalRunCm *
+            (calcDimensions.kitchen.upperHeightCm + calcDimensions.kitchen.baseHeightCm)) /
+          10000
+        : calcCategory === 'tv-unit'
+          ? Math.max(
+              0,
+              (calcDimensions['tv-unit'].widthCm * calcDimensions['tv-unit'].heightCm -
+                tvOpeningWidthCm * tvOpeningHeightCm) /
+                10000
+            )
+        : (calcFurnitureDimensions.widthCm * calcFurnitureDimensions.heightCm) / 10000
+    ).toFixed(2)
+  );
   const calcBase = calcArea * calcMatSpec.priceExclVat;
   const calcVatAmt = calcVat ? calcBase * 0.15 : 0;
   const calcTotal = calcBase + calcVatAmt;
 
   const calcCatInfo = CATEGORY_INFO[calcCategory];
+  const toggleCalcMeasurement = (id: string, labelEn: string) => {
+    setCalcMeasurementChecks((current) => {
+      const next = { ...current };
+      if (next[id]) {
+        delete next[id];
+      } else {
+        next[id] = labelEn;
+      }
+      return next;
+    });
+  };
+  const buildEstimatorOrderNotes = () => {
+    const measurementLines =
+      calcCategory === 'kitchen'
+        ? [
+            `Kitchen layout: ${calcLayout}`,
+            `Main run sections (cm): ${calcDimensions.kitchen.mainRunSectionsCm.join(' + ')} = ${calcMainRunCm}`,
+            ...(calcLayout === 'straight'
+              ? []
+              : [`Side run 1 (cm): ${calcDimensions.kitchen.sideRun1Cm}`]),
+            ...(calcLayout === 'u-shaped'
+              ? [`Side run 2 (cm): ${calcDimensions.kitchen.sideRun2Cm}`]
+              : []),
+            `Upper cabinet height: ${calcDimensions.kitchen.upperHeightCm} cm`,
+            `Backsplash/work-area height: ${calcDimensions.kitchen.backsplashHeightCm} cm (measured, not priced)`,
+            `Base cabinet height: ${calcDimensions.kitchen.baseHeightCm} cm`,
+          ]
+        : calcCategory === 'tv-unit'
+          ? [
+              `TV unit outside dimensions (cm): ${calcDimensions['tv-unit'].widthCm} W × ${calcDimensions['tv-unit'].heightCm} H`,
+              `TV screen diagonal: ${calcDimensions['tv-unit'].tvSizeIn} in (opening estimate assumes 16:9)`,
+            ]
+          : [
+              `Outside dimensions (cm): ${calcFurnitureDimensions.widthCm} W × ${calcFurnitureDimensions.heightCm} H`,
+            ];
+    const completedChecks = Object.entries(calcMeasurementChecks)
+      .filter(([id]) => id.startsWith(`${calcCategory}:`))
+      .map(([, label]) => label);
+
+    return [
+      ...(calcPairing ? ['Architectural sample-board pairing:'] : []),
+      ...(calcPairing
+        ? [
+            `Cabinetry finish: ${calcPairing.cabinetryFinish}`,
+            `Floor material: ${calcPairing.floorMaterial} (${calcPairing.floorColor})`,
+            `Wall tone: ${calcPairing.wallTone} (${calcPairing.wallColor})`,
+            `Lighting: ${calcPairing.lighting}`,
+          ]
+        : []),
+      `Estimator selection: ${calcCatInfo.nameEn}${calcCategory === 'kitchen' ? ` (${calcLayout})` : ''} · ${calcMatSpec.nameEn}`,
+      'Entered measurements:',
+      ...measurementLines,
+      `Priced furniture area: ${calcArea} m²`,
+      ...(completedChecks.length
+        ? [`Measurement checklist completed: ${completedChecks.join(', ')}`]
+        : []),
+    ].join('\n');
+  };
   const telegramEstimateUrl = buildTelegramUrl(
     `Hello MASHO Furniture (${TELEGRAM_HANDLE}), I would like a custom woodwork consultation:\n` +
       `• Category: ${calcCatInfo.nameEn}${calcCategory === 'kitchen' ? ` (${calcLayout.toUpperCase()})` : ''}\n` +
@@ -394,7 +615,8 @@ export default function App() {
     layout: KitchenLayout,
     material: MaterialId,
     areaM2?: number,
-    includeVat = true
+    includeVat = true,
+    notes = ''
   ) => {
     const defaultArea =
       areaM2 ??
@@ -405,7 +627,7 @@ export default function App() {
             ? 14
             : 19
         : CATEGORY_INFO[category].defaultAreaM2);
-    setOrderDraft({ category, layout, material, areaM2: defaultArea, includeVat });
+    setOrderDraft({ category, layout, material, areaM2: defaultArea, includeVat, notes });
     setActiveView('order');
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -910,70 +1132,83 @@ export default function App() {
 
       {activeView === 'admin' ? (
         <main className="flex-1">
-          {adminAccess === 'checking' && isSupabaseConfigured ? (
-            <div className="py-20 text-center text-sm text-[#66625C] dark:text-[#C5B6A2]">
-              Checking admin access…
-            </div>
-          ) : adminAccess === 'authorized' ? (
-            <AdminPortalPage
-              lang={lang}
-              orders={orders}
-              products={allProducts}
-              productStatuses={productStatuses}
-              customWorks={customWorks}
-              reviews={adminReviews}
-              onUpdateOrder={(orderCode, patch) =>
-                runAdminMutation(() => handleUpdateOrder(orderCode, patch))
-              }
-              onAddOrder={(order) => runAdminMutation(() => handlePlaceOrder(order))}
-              onUpdateProductStatus={(productId, status) =>
-                runAdminMutation(() => handleUpdateProductStatus(productId, status))
-              }
-              onAddProduct={(product) => runAdminMutation(() => handleAddProduct(product))}
-              onAddWork={handleAddWork}
-              onDeleteWork={handleDeleteWorkFromAdmin}
-              onModerateReview={(reviewId, status) =>
-                runAdminMutation(() => handleModerateReview(reviewId, status))
-              }
-              onSignOut={() => void handleAdminSignOut()}
-              onInspectProduct3D={handleInspect3D}
-              onOrderProduct={(p) =>
-                openOrderFor(p.category, p.layout || 'straight', p.material, p.recommendedAreaM2)
-              }
-              onBackToCatalog={() => setActiveView('catalog')}
-            />
-          ) : (
-            <AdminSignIn
-              configured={isSupabaseConfigured}
-              submitting={isAdminSubmitting}
-              error={adminAuthError}
-              onSignIn={handleAdminSignIn}
-              onBackToCatalog={() => setActiveView('catalog')}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="min-h-[70vh] py-20 text-center text-sm text-[#66625C] dark:text-[#C5B6A2]">
+                Loading admin workspace…
+              </div>
+            }
+          >
+            {adminAccess === 'checking' && isSupabaseConfigured ? (
+              <div className="py-20 text-center text-sm text-[#66625C] dark:text-[#C5B6A2]">
+                Checking admin access…
+              </div>
+            ) : adminAccess === 'authorized' ? (
+              <AdminPortalPage
+                lang={lang}
+                orders={orders}
+                products={allProducts}
+                productStatuses={productStatuses}
+                customWorks={customWorks}
+                reviews={adminReviews}
+                onUpdateOrder={(orderCode, patch) =>
+                  runAdminMutation(() => handleUpdateOrder(orderCode, patch))
+                }
+                onAddOrder={(order) => runAdminMutation(() => handlePlaceOrder(order))}
+                onUpdateProductStatus={(productId, status) =>
+                  runAdminMutation(() => handleUpdateProductStatus(productId, status))
+                }
+                onAddProduct={(product) => runAdminMutation(() => handleAddProduct(product))}
+                onAddWork={handleAddWork}
+                onDeleteWork={handleDeleteWorkFromAdmin}
+                onModerateReview={(reviewId, status) =>
+                  runAdminMutation(() => handleModerateReview(reviewId, status))
+                }
+                onSignOut={() => void handleAdminSignOut()}
+                onInspectProduct3D={handleInspect3D}
+                onOrderProduct={(p) =>
+                  openOrderFor(p.category, p.layout || 'straight', p.material, p.recommendedAreaM2)
+                }
+                onBackToCatalog={() => setActiveView('catalog')}
+              />
+            ) : (
+              <AdminSignIn
+                configured={isSupabaseConfigured}
+                submitting={isAdminSubmitting}
+                error={adminAuthError}
+                onSignIn={handleAdminSignIn}
+                onBackToCatalog={() => setActiveView('catalog')}
+              />
+            )}
+          </Suspense>
         </main>
       ) : activeView === 'order' ? (
         <main className="flex-1">
-          <OrderPage
-            lang={lang}
-            initialCategory={orderDraft.category}
-            initialLayout={orderDraft.layout}
-            initialMaterial={orderDraft.material}
-            initialAreaM2={orderDraft.areaM2}
-            initialIncludeVat={orderDraft.includeVat}
-            orders={orders}
-            onSubmitOrder={handlePlaceOrder}
-            onBackToCatalog={() => setActiveView('catalog')}
-          />
+          <Suspense fallback={<div className="min-h-[82vh] bg-[#F7F5F0] dark:bg-[#1B1410]" />}>
+            <OrderPage
+              lang={lang}
+              initialCategory={orderDraft.category}
+              initialLayout={orderDraft.layout}
+              initialMaterial={orderDraft.material}
+              initialAreaM2={orderDraft.areaM2}
+              initialIncludeVat={orderDraft.includeVat}
+              initialNotes={orderDraft.notes}
+              orders={orders}
+              onSubmitOrder={handlePlaceOrder}
+              onBackToCatalog={() => setActiveView('catalog')}
+            />
+          </Suspense>
         </main>
       ) : activeView === 'works' ? (
         <main className="flex-1">
-          <WorksGalleryPage
-            lang={lang}
-            customWorks={customWorks}
-            onOrderSimilar={(cat, layout, mat, area) => openOrderFor(cat, layout, mat, area)}
-            onBackToCatalog={() => setActiveView('catalog')}
-          />
+          <Suspense fallback={<div className="min-h-[82vh] bg-[#F7F5F0] dark:bg-[#1B1410]" />}>
+            <WorksGalleryPage
+              lang={lang}
+              customWorks={customWorks}
+              onOrderSimilar={(cat, layout, mat, area) => openOrderFor(cat, layout, mat, area)}
+              onBackToCatalog={() => setActiveView('catalog')}
+            />
+          </Suspense>
         </main>
       ) : (
         <main className="flex-1">
@@ -986,6 +1221,9 @@ export default function App() {
                   src={bg.src}
                   alt={bg.alt}
                   referrerPolicy="no-referrer"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  decoding="async"
                   className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
                     heroSlide === idx ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
@@ -1100,6 +1338,8 @@ export default function App() {
                           src={info.heroImage}
                           alt={info.nameEn}
                           referrerPolicy="no-referrer"
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -1305,16 +1545,21 @@ export default function App() {
 
               {/* Unified Multi-Image Before / After Showcase Card */}
               <div className="mt-8">
-                <UnifiedBeforeAfterShowcase
-                  products={filteredProducts}
-                  lang={lang}
-                  reviews={reviews}
-                  onInspect3D={handleInspect3D}
-                  onOrderProduct={(p) =>
-                    openOrderFor(p.category, p.layout || 'straight', p.material, p.recommendedAreaM2)
-                  }
-                  onOpenRating={(p) => setRatingTarget(p)}
-                />
+                <DeferredMount
+                  rootMargin="350px 0px"
+                  fallback={<div className="min-h-[360px] sm:min-h-[500px]" aria-hidden="true" />}
+                >
+                  <UnifiedBeforeAfterShowcase
+                    products={filteredProducts}
+                    lang={lang}
+                    reviews={reviews}
+                    onInspect3D={handleInspect3D}
+                    onOrderProduct={(p) =>
+                      openOrderFor(p.category, p.layout || 'straight', p.material, p.recommendedAreaM2)
+                    }
+                    onOpenRating={(p) => setRatingTarget(p)}
+                  />
+                </DeferredMount>
               </div>
             </div>
           </section>
@@ -1334,29 +1579,46 @@ export default function App() {
                 </p>
               </div>
 
-              <Showroom3D
-                category={showroomCategory}
-                layout={showroomLayout}
-                material={showroomMaterial}
-                lang={lang}
-                theme={theme}
-                onCategoryChange={setShowroomCategory}
-                onLayoutChange={setShowroomLayout}
-                onMaterialChange={setShowroomMaterial}
-                onOrderFrom3D={(cat, l, m) => openOrderFor(cat, l, m)}
-              />
+              <DeferredMount
+                fallback={
+                  <div className="flex h-[500px] items-center justify-center border border-[#E2DDD5] bg-[#EFECE6] text-xs text-[#66625C] dark:border-[#3E3026] dark:bg-[#221914] dark:text-[#C5B6A2] sm:h-[640px] lg:h-[700px]">
+                    Loading interactive showroom…
+                  </div>
+                }
+              >
+                <Showroom3D
+                  category={showroomCategory}
+                  layout={showroomLayout}
+                  material={showroomMaterial}
+                  lang={lang}
+                  theme={theme}
+                  onCategoryChange={setShowroomCategory}
+                  onLayoutChange={setShowroomLayout}
+                  onMaterialChange={setShowroomMaterial}
+                  onOrderFrom3D={(cat, l, m) => openOrderFor(cat, l, m)}
+                />
+              </DeferredMount>
             </div>
           </section>
 
           {/* Signature Feature: Addis Daylight-to-Night 3000K Mood & Surface Harmony Studio */}
-          <DaylightHarmonyStudio
-            lang={lang}
-            onOrderPairing={(cat, mat) => openOrderFor(cat, 'l-shaped', mat)}
-            onOpenWorks={() => {
-              setActiveView('works');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
+          <DeferredMount
+            fallback={<div className="min-h-[640px] border-b border-[#E2DDD5] bg-[#F7F5F0] dark:border-[#3E3026] dark:bg-[#1B1410]" />}
+          >
+            <DaylightHarmonyStudio
+              lang={lang}
+              onOrderPairing={(cat, mat, pairing) => {
+                setCalcCategory(cat);
+                setCalcMaterial(mat);
+                setCalcPairing(pairing);
+                navigateToSection('estimator');
+              }}
+              onOpenWorks={() => {
+                setActiveView('works');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          </DeferredMount>
 
           {/* D. Transparent Materials & Pricing Comparison */}
           <section id="materials" className="py-14 lg:py-24 border-b border-[#E2DDD5] dark:border-[#3E3026]">
@@ -1392,6 +1654,8 @@ export default function App() {
                           src={mat.image}
                           alt={mat.nameEn}
                           referrerPolicy="no-referrer"
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -1512,7 +1776,7 @@ export default function App() {
             </div>
           </section>
 
-          {/* E. Interactive Kitchen Budget Calculator (ETB) */}
+          {/* E. Interactive Woodwork Budget Estimator (ETB) */}
           <section id="estimator" className="py-16 lg:py-24 border-b border-[#E2DDD5] dark:border-[#3E3026] bg-[#EFECE6]/45 dark:bg-[#16100C] transition-colors">
             <div className="mx-auto max-w-[1360px] px-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -1530,6 +1794,31 @@ export default function App() {
                     </p>
                   </div>
 
+                  {calcPairing && (
+                    <div className="border border-[#C49A6C]/50 bg-[#F7F5F0] dark:bg-[#241C16] p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-[#C49A6C]">
+                            {lang === 'en' ? 'Sample-board pairing selected' : 'የናሙና ቦርድ ምርጫ ተይዟል'}
+                          </div>
+                          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-[#66625C] dark:text-[#C5B6A2]">
+                            <span>Cabinetry: {calcPairing.cabinetryFinish}</span>
+                            <span>Floor: {calcPairing.floorMaterial} · {calcPairing.floorColor}</span>
+                            <span>Wall: {calcPairing.wallTone} · {calcPairing.wallColor}</span>
+                            <span>Lighting: {calcPairing.lighting}</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setCalcPairing(null)}
+                          className="shrink-0 text-[10px] font-medium underline underline-offset-2 text-[#66625C] dark:text-[#C5B6A2] hover:text-[#181818] dark:hover:text-[#F4EDE2]"
+                        >
+                          {lang === 'en' ? 'Clear' : 'አጽዳ'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Step 1: Furniture Category */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-[#181818] dark:text-[#F4EDE2] mb-3">
@@ -1543,24 +1832,34 @@ export default function App() {
                             <button
                               key={cat}
                               type="button"
-                              onClick={() => {
-                                setCalcCategory(cat);
-                                setCalcArea(info.defaultAreaM2);
-                              }}
+                              aria-pressed={calcCategory === cat}
+                              onClick={() => setCalcCategory(cat)}
                               className={`p-3.5 text-left border transition-colors cursor-pointer ${
                                 calcCategory === cat
                                   ? 'border-[#181818] bg-[#181818] text-[#F7F5F0] dark:border-[#C49A6C] dark:bg-[#C49A6C] dark:text-[#1B1410]'
                                   : 'border-[#E2DDD5] dark:border-[#3E3026] bg-[#F7F5F0] dark:bg-[#241C16] text-[#181818] dark:text-[#F4EDE2] hover:border-[#C49A6C]'
                               }`}
                             >
-                              <div
-                                className={`text-[10px] font-mono ${
-                                  calcCategory === cat
-                                    ? 'text-[#C49A6C] dark:text-[#1B1410]'
-                                    : 'text-[#C49A6C]'
-                                }`}
-                              >
-                                {info.index}
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`text-[10px] font-mono ${
+                                    calcCategory === cat
+                                      ? 'text-[#C49A6C] dark:text-[#1B1410]'
+                                      : 'text-[#C49A6C]'
+                                  }`}
+                                >
+                                  {info.index}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-sm border text-[11px] ${
+                                    calcCategory === cat
+                                      ? 'border-[#C49A6C] bg-[#C49A6C] text-[#181818]'
+                                      : 'border-[#B8B1A5] text-transparent'
+                                  }`}
+                                >
+                                  ✓
+                                </span>
                               </div>
                               <div className="mt-0.5 text-xs font-semibold leading-snug">
                                 {lang === 'en' ? info.nameEn : info.nameAm}
@@ -1572,48 +1871,28 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Step 2: Shape (only when Kitchen is selected) */}
-                  {calcCategory === 'kitchen' && (
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-[#181818] dark:text-[#F4EDE2] mb-3">
-                        {copy.calculator.stepShape}
-                      </label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {(
-                          [
-                            { id: 'straight', label: 'Straight (ቀጥተኛ)', rec: 10 },
-                            { id: 'l-shaped', label: 'L-Shaped (L-ቅርጽ)', rec: 14 },
-                            { id: 'u-shaped', label: 'U-Shaped (U-ቅርጽ)', rec: 19 },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              setCalcLayout(opt.id);
-                              setCalcArea(opt.rec);
-                            }}
-                            className={`p-3.5 text-left border transition-colors cursor-pointer ${
-                              calcLayout === opt.id
-                                ? 'border-[#181818] bg-[#181818] text-[#F7F5F0] dark:border-[#C49A6C] dark:bg-[#C49A6C] dark:text-[#1B1410]'
-                                : 'border-[#E2DDD5] dark:border-[#3E3026] bg-[#F7F5F0] dark:bg-[#241C16] text-[#181818] dark:text-[#F4EDE2] hover:border-[#C49A6C]'
-                            }`}
-                          >
-                            <div className="text-xs font-semibold">{opt.label}</div>
-                            <div
-                              className={`mt-1 text-[11px] font-mono ${
-                                calcLayout === opt.id
-                                  ? 'text-[#C49A6C] dark:text-[#1B1410]/85'
-                                  : 'text-[#66625C] dark:text-[#C5B6A2]'
-                              }`}
-                            >
-                              Typical ~{opt.rec} m²
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <AreaMeasurementGuide
+                    category={calcCategory}
+                    layout={calcLayout}
+                    onLayoutChange={setCalcLayout}
+                    shapeHeading={copy.calculator.stepShape}
+                    lang={lang}
+                    mainRunSectionsCm={calcDimensions.kitchen.mainRunSectionsCm}
+                    mainRunCm={calcMainRunCm}
+                    sideRun1Cm={calcDimensions.kitchen.sideRun1Cm}
+                    sideRun2Cm={calcDimensions.kitchen.sideRun2Cm}
+                    upperHeightCm={calcDimensions.kitchen.upperHeightCm}
+                    backsplashHeightCm={calcDimensions.kitchen.backsplashHeightCm}
+                    baseHeightCm={calcDimensions.kitchen.baseHeightCm}
+                    widthCm={calcFurnitureDimensions.widthCm}
+                    heightCm={calcFurnitureDimensions.heightCm}
+                    tvSizeIn={calcDimensions['tv-unit'].tvSizeIn}
+                    tvOpeningWidthCm={tvOpeningWidthCm}
+                    tvOpeningHeightCm={tvOpeningHeightCm}
+                    areaM2={calcArea}
+                    checkedMeasurements={calcMeasurementChecks}
+                    onMeasurementToggle={toggleCalcMeasurement}
+                  />
 
                   {/* Step 2: Material */}
                   <div>
@@ -1627,6 +1906,7 @@ export default function App() {
                           <button
                             key={mKey}
                             type="button"
+                            aria-pressed={calcMaterial === mKey}
                             onClick={() => setCalcMaterial(mKey)}
                             className={`p-3.5 text-left border transition-colors cursor-pointer ${
                               calcMaterial === mKey
@@ -1652,35 +1932,261 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Step 3: Area Slider & VAT Toggle */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center border border-[#E2DDD5] dark:border-[#3E3026] bg-[#F7F5F0] dark:bg-[#241C16] p-5">
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#181818] dark:text-[#F4EDE2]">
-                          {copy.calculator.stepArea}
-                        </span>
-                        <span className="font-mono text-lg font-semibold tabular-nums text-[#181818] dark:text-[#F4EDE2]">
-                          {calcArea} m²
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={4}
-                        max={25}
-                        step={1}
-                        value={calcArea}
-                        onChange={(e) => setCalcArea(Number(e.target.value))}
-                        className="masho-slider w-full"
-                        aria-label="Cabinetry surface area in square meters"
-                      />
-                      <div className="mt-2 flex justify-between font-mono text-[11px] text-[#66625C] dark:text-[#C5B6A2]">
-                        <span>4 m²</span>
-                        <span>15 m²</span>
-                        <span>25 m²</span>
-                      </div>
+                  {/* Step 3: Dimensions & VAT */}
+                  <div className="border border-[#E2DDD5] dark:border-[#3E3026] bg-[#F7F5F0] dark:bg-[#241C16] p-5">
+                    <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#181818] dark:text-[#F4EDE2]">
+                      {copy.calculator.stepArea}
                     </div>
+                    {calcCategory === 'kitchen' ? (
+                      <div className="space-y-4">
+                        <div>
+                          <div className="mb-2 flex items-center justify-between gap-3">
+                            <div>
+                              <div className="text-xs font-semibold text-[#181818] dark:text-[#F4EDE2]">
+                                {lang === 'en' ? 'Main cabinet run — sections' : 'ዋና የካቢኔት መስመር — ክፍሎች'}
+                              </div>
+                              <p className="mt-1 text-[11px] text-[#66625C] dark:text-[#C5B6A2]">
+                                {lang === 'en'
+                                  ? 'Enter each section width from left to right, like the diagram.'
+                                  : 'እንደ ሥዕሉ ከግራ ወደ ቀኝ የእያንዳንዱን ክፍል ስፋት ያስገቡ።'}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right font-mono text-xs font-semibold tabular-nums text-[#181818] dark:text-[#F4EDE2]">
+                              {lang === 'en' ? 'TOTAL' : 'ጠቅላላ'}: {calcMainRunCm} cm
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {calcDimensions.kitchen.mainRunSectionsCm.map((section, index) => (
+                              <div
+                                key={`main-section-${index}`}
+                                className="block text-xs font-medium text-[#181818] dark:text-[#F4EDE2]"
+                              >
+                                <span className="flex items-center justify-between gap-1">
+                                  {lang === 'en' ? `Section ${index + 1} (cm)` : `ክፍል ${index + 1} (ሴ.ሜ)`}
+                                  {calcDimensions.kitchen.mainRunSectionsCm.length > 1 && (
+                                    <button
+                                      type="button"
+                                      aria-label={lang === 'en' ? `Remove section ${index + 1}` : `ክፍል ${index + 1} አስወግድ`}
+                                      onClick={() => removeKitchenSection(index)}
+                                      className="text-[#8F6A45] hover:text-[#181818] dark:hover:text-[#F4EDE2]"
+                                    >
+                                      ×
+                                    </button>
+                                  )}
+                                </span>
+                                <label className="block">
+                                  <span className="sr-only">
+                                    {lang === 'en' ? `Section ${index + 1} width in cm` : `የክፍል ${index + 1} ስፋት በሴ.ሜ`}
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={1200}
+                                    step={1}
+                                    value={section}
+                                    onChange={(event) =>
+                                      updateKitchenSection(
+                                        index,
+                                        Math.min(1200, Math.max(1, Number(event.currentTarget.value) || 1))
+                                      )
+                                    }
+                                    className="mt-1.5 w-full border border-[#E2DDD5] dark:border-[#3E3026] bg-white dark:bg-[#1B1410] px-3 py-2.5 font-mono text-sm tabular-nums outline-none focus:border-[#C49A6C]"
+                                  />
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={addKitchenSection}
+                            className="mt-2 border border-[#C49A6C] px-3 py-2 text-[11px] font-semibold text-[#8F6A45] hover:bg-[#EFECE6] dark:hover:bg-[#30241B]"
+                          >
+                            + {lang === 'en' ? 'Add section' : 'ክፍል ጨምር'}
+                          </button>
+                        </div>
 
-                    <div className="flex items-center justify-between border-t sm:border-t-0 sm:border-l border-[#E2DDD5] dark:border-[#3E3026] pt-4 sm:pt-0 sm:pl-6">
+                        {calcLayout !== 'straight' && (
+                          <div>
+                            <div className="mb-2 text-xs font-semibold text-[#181818] dark:text-[#F4EDE2]">
+                              {lang === 'en' ? 'Return runs' : 'የጎን መስመሮች'}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {[
+                                { key: 'sideRun1Cm' as const, label: lang === 'en' ? 'Side run 1' : 'የጎን መስመር 1' },
+                                ...(calcLayout === 'u-shaped'
+                                  ? [{ key: 'sideRun2Cm' as const, label: lang === 'en' ? 'Side run 2' : 'የጎን መስመር 2' }]
+                                  : []),
+                              ].map((run) => (
+                                <label
+                                  key={run.key}
+                                  className="block text-xs font-medium text-[#181818] dark:text-[#F4EDE2]"
+                                >
+                                  {run.label} <span className="text-[#66625C]">(cm)</span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={1200}
+                                    step={1}
+                                    value={calcDimensions.kitchen[run.key]}
+                                    onChange={(event) =>
+                                      updateKitchenDimension(
+                                        run.key,
+                                        Math.min(1200, Math.max(1, Number(event.currentTarget.value) || 1))
+                                      )
+                                    }
+                                    className="mt-1.5 w-full border border-[#E2DDD5] dark:border-[#3E3026] bg-white dark:bg-[#1B1410] px-3 py-2.5 font-mono text-sm tabular-nums outline-none focus:border-[#C49A6C]"
+                                  />
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div>
+                          <div className="mb-2 text-xs font-semibold text-[#181818] dark:text-[#F4EDE2]">
+                            {lang === 'en' ? 'Vertical measurements' : 'ቁመታዊ ልኬቶች'}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            {[
+                              {
+                                key: 'upperHeightCm' as const,
+                                label: lang === 'en' ? 'Upper cabinet' : 'የላይኛው ካቢኔት',
+                                value: calcDimensions.kitchen.upperHeightCm,
+                              },
+                              {
+                                key: 'backsplashHeightCm' as const,
+                                label: lang === 'en' ? 'Backsplash / work area' : 'የጀርባ ግድግዳ / የሥራ ቦታ',
+                                value: calcDimensions.kitchen.backsplashHeightCm,
+                              },
+                              {
+                                key: 'baseHeightCm' as const,
+                                label: lang === 'en' ? 'Base cabinet' : 'የታችኛው ካቢኔት',
+                                value: calcDimensions.kitchen.baseHeightCm,
+                              },
+                            ].map((dimension) => (
+                              <label
+                                key={dimension.key}
+                                className="block text-xs font-medium text-[#181818] dark:text-[#F4EDE2]"
+                              >
+                                {dimension.label} <span className="text-[#66625C]">(cm)</span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={1200}
+                                  step={1}
+                                  value={dimension.value}
+                                  onChange={(event) =>
+                                    updateKitchenDimension(
+                                      dimension.key,
+                                      Math.min(1200, Math.max(1, Number(event.currentTarget.value) || 1))
+                                    )
+                                  }
+                                  className="mt-1.5 w-full border border-[#E2DDD5] dark:border-[#3E3026] bg-white dark:bg-[#1B1410] px-3 py-2.5 font-mono text-sm tabular-nums outline-none focus:border-[#C49A6C]"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {[
+                          {
+                            key: 'widthCm',
+                            label: lang === 'en' ? 'Furniture width' : 'የቤት እቃው ስፋት',
+                            value: calcFurnitureDimensions.widthCm,
+                            onChange: (value: number) => updateFurnitureDimension('widthCm', value),
+                          },
+                          {
+                            key: 'heightCm',
+                            label: lang === 'en' ? 'Furniture height' : 'የቤት እቃው ቁመት',
+                            value: calcFurnitureDimensions.heightCm,
+                            onChange: (value: number) => updateFurnitureDimension('heightCm', value),
+                          },
+                        ].map((dimension) => (
+                          <label
+                            key={dimension.key}
+                            className="block text-xs font-medium text-[#181818] dark:text-[#F4EDE2]"
+                          >
+                            {dimension.label} <span className="text-[#66625C]">(cm)</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={1200}
+                              step={1}
+                              value={dimension.value}
+                              onChange={(event) =>
+                                dimension.onChange(
+                                  Math.min(1200, Math.max(1, Number(event.currentTarget.value) || 1))
+                                )
+                              }
+                              className="mt-1.5 w-full border border-[#E2DDD5] dark:border-[#3E3026] bg-white dark:bg-[#1B1410] px-3 py-2.5 font-mono text-sm tabular-nums outline-none focus:border-[#C49A6C]"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    {calcCategory === 'tv-unit' && (
+                      <div className="mt-4 border border-[#C49A6C]/60 bg-[#EFECE6]/70 dark:bg-[#30241B] p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="grid h-14 w-20 shrink-0 place-items-center border border-[#66625C] bg-[#292522] px-2 text-center font-mono text-[9px] uppercase tracking-wider text-[#F4EDE2]">
+                            {calcDimensions['tv-unit'].tvSizeIn}&quot; TV
+                          </div>
+                          <label className="block flex-1 text-xs font-semibold uppercase tracking-wider text-[#181818] dark:text-[#F4EDE2]">
+                            <div className="text-xs font-semibold uppercase tracking-wider text-[#181818] dark:text-[#F4EDE2]">
+                              {lang === 'en' ? 'TV screen size (diagonal)' : 'የቲቪ ስክሪን መጠን (ሰያፍ)'}
+                            </div>
+                            <span className="sr-only">
+                              {lang === 'en' ? 'TV screen size in inches' : 'የቲቪ ስክሪን መጠን በኢንች'}
+                            </span>
+                            <div className="mt-1.5 flex items-center gap-2">
+                              <input
+                                type="number"
+                                min={20}
+                                max={120}
+                                step={1}
+                                value={calcDimensions['tv-unit'].tvSizeIn}
+                                onChange={(event) => {
+                                  const tvSizeIn = Math.min(
+                                    120,
+                                    Math.max(20, Number(event.currentTarget.value) || 20)
+                                  );
+                                  setCalcDimensions((current) => ({
+                                    ...current,
+                                    'tv-unit': {
+                                      ...current['tv-unit'],
+                                      tvSizeIn,
+                                    },
+                                  }));
+                                }}
+                                className="w-full border border-[#E2DDD5] dark:border-[#3E3026] bg-white dark:bg-[#1B1410] px-3 py-2.5 font-mono text-sm tabular-nums outline-none focus:border-[#C49A6C]"
+                              />
+                              <span className="font-mono text-xs">in</span>
+                            </div>
+                          </label>
+                        </div>
+                        <div className="mt-2 text-[11px] leading-relaxed text-[#66625C] dark:text-[#C5B6A2]">
+                          {lang === 'en'
+                            ? `Estimated 16:9 screen area (${tvOpeningWidthCm.toFixed(0)} × ${tvOpeningHeightCm.toFixed(0)} cm) is excluded. Confirm the exact TV model before fabrication.`
+                            : `የ16:9 ስክሪን ግምታዊ ስፋት (${tvOpeningWidthCm.toFixed(0)} × ${tvOpeningHeightCm.toFixed(0)} ሴ.ሜ) አይቆጠርም። ከማምረት በፊት ትክክለኛውን የቲቪ ሞዴል ያረጋግጡ።`}
+                        </div>
+                      </div>
+                    )}
+                    <p className="mt-3 text-[11px] leading-relaxed text-[#66625C] dark:text-[#C5B6A2]">
+                      {calcCategory === 'kitchen'
+                        ? lang === 'en'
+                          ? 'Enter each cabinet-front width in cm, plus upper, backsplash/work-area, and base heights. For L/U, enter each return separately; do not include appliance gaps. The backsplash is measured but not priced.'
+                          : 'የእያንዳንዱን የካቢኔት ፊት ስፋት በሴ.ሜ እና የላይኛው፣ የሥራ ቦታ፣ የታችኛውን ቁመት ያስገቡ። ለ L/U እያንዳንዱን የጎን መስመር ለየብቻ ያስገቡ፤ የመሣሪያ ክፍተቶችን አያካትቱ። የጀርባ ግድግዳው ይለካል ነገር ግን በዋጋ አይቆጠርም።'
+                        : calcCategory === 'tv-unit'
+                          ? lang === 'en'
+                            ? 'Measure the outside width and height of the TV unit. Enter only the TV screen diagonal in inches; the opening deduction uses a standard 16:9 screen estimate.'
+                            : 'የቲቪ ዩኒቱን ውጫዊ ስፋትና ቁመት ይለኩ። የቲቪ ስክሪኑን ሰያፍ ርዝመት በኢንች ብቻ ያስገቡ፤ የክፍተቱ ቅናሽ በመደበኛ 16:9 ግምት ይሰላል።'
+                        : lang === 'en'
+                          ? 'Measure the outside width and height of the visible front. Internal shelves and sides are not included in this quick estimate.'
+                          : 'የሚታየውን የፊት ገጽታ ውጫዊ ስፋትና ቁመት ይለኩ።'}
+                    </p>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-[#E2DDD5] dark:border-[#3E3026] pt-4">
                       <div>
                         <div className="text-xs font-semibold text-[#181818] dark:text-[#F4EDE2]">
                           {copy.calculator.stepVat}
@@ -1750,7 +2256,14 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() =>
-                        openOrderFor(calcCategory, calcLayout, calcMaterial, calcArea, calcVat)
+                        openOrderFor(
+                          calcCategory,
+                          calcLayout,
+                          calcMaterial,
+                          calcArea,
+                          calcVat,
+                          buildEstimatorOrderNotes()
+                        )
                       }
                       className="w-full inline-flex items-center justify-center gap-2 bg-[#C49A6C] px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#181818] hover:bg-[#F7F5F0] transition-colors cursor-pointer"
                     >
@@ -1804,6 +2317,8 @@ export default function App() {
                       src="/assets/catalog/lifestyle_family.jpg"
                       alt="Ethiopian family gathering around a custom MASHO kitchen island"
                       referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -1825,6 +2340,8 @@ export default function App() {
                         src="/assets/catalog/detail_fluted_oak.jpg"
                         alt="Fluted oak paneling and warm LED glass tall cabinet"
                         referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -1842,6 +2359,8 @@ export default function App() {
                         src="/assets/catalog/showroom_finishes.jpg"
                         alt="MASHO Furniture showroom material sample library in Bole Medhanialem"
                         referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </div>

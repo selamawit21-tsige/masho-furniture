@@ -330,8 +330,8 @@ export const Showroom3D: React.FC<Showroom3DProps> = ({
   const mountRef = useRef<HTMLDivElement>(null);
   const [viewDim, setViewDim] = useState<ViewDimension>('3d');
   const [interiorOpen, setInteriorOpen] = useState<number>(0); // 0..100
-  const [autoSpin, setAutoSpin] = useState<boolean>(false);
-  const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+  const [autoSpin, setAutoSpin] = useState<boolean>(true);
+  const [dockCollapsed, setDockCollapsed] = useState<boolean>(true);
   const [selectedModule, setSelectedModule] = useState<ModuleSpec | null>(null);
   const [activePreset, setActivePreset] = useState<CameraPreset>('hero');
   const [cabinetColor, setCabinetColor] = useState<CabinetColorId>('alabaster');
@@ -345,7 +345,7 @@ export const Showroom3D: React.FC<Showroom3DProps> = ({
   const themeRef = useRef<'light' | 'dark'>(theme);
   const viewDimRef = useRef<ViewDimension>('3d');
   const openTargetRef = useRef<number>(0);
-  const autoSpinRef = useRef<boolean>(false);
+  const autoSpinRef = useRef<boolean>(true);
   const cameraPresetTargetRef = useRef<{
     active: boolean;
     pos: THREE.Vector3;
@@ -365,10 +365,6 @@ export const Showroom3D: React.FC<Showroom3DProps> = ({
   const handleDimensionSwitch = (dim: ViewDimension) => {
     setViewDim(dim);
     viewDimRef.current = dim;
-    if (dim !== '3d' && autoSpin) {
-      setAutoSpin(false);
-      autoSpinRef.current = false;
-    }
     if (dim !== 'photo') {
       switchDimensionRef.current?.(dim);
       requestRenderRef.current?.();
@@ -385,16 +381,16 @@ export const Showroom3D: React.FC<Showroom3DProps> = ({
 
     if (preset === 'hero') {
       if (cat === 'kitchen') {
-        _targetCamPos.set(l === 'straight' ? 2.4 : 3.5, 2.15, l === 'straight' ? 4.3 : 4.5);
+        _targetCamPos.set(l === 'straight' ? 2.05 : 2.9, 2.05, l === 'straight' ? 3.7 : 3.8);
         _targetCtrlPos.set(0, 1.15, l === 'straight' ? -0.3 : 0.1);
       } else if (cat === 'closet') {
-        _targetCamPos.set(2.9, 2.05, 4.5);
+        _targetCamPos.set(2.4, 1.95, 3.8);
         _targetCtrlPos.set(0, 1.15, 0.1);
       } else if (cat === 'tv-unit') {
-        _targetCamPos.set(2.4, 1.75, 4.2);
+        _targetCamPos.set(2.0, 1.65, 3.5);
         _targetCtrlPos.set(0, 1.15, -0.2);
       } else {
-        _targetCamPos.set(2.8, 1.95, 4.3);
+        _targetCamPos.set(2.3, 1.8, 3.6);
         _targetCtrlPos.set(0, 1.15, 0.1);
       }
     } else if (preset === 'front') {
@@ -1805,9 +1801,9 @@ export const Showroom3D: React.FC<Showroom3DProps> = ({
             }
           }
 
-          if (autoSpinRef.current && !isSoftwareGl) {
+          if (autoSpinRef.current) {
             perspControls.autoRotate = true;
-            perspControls.autoRotateSpeed = 1.6;
+            perspControls.autoRotateSpeed = 2.4;
             needsMore = true;
           } else {
             perspControls.autoRotate = false;
@@ -2018,11 +2014,11 @@ export const Showroom3D: React.FC<Showroom3DProps> = ({
 
       {/* Collapsible Bottom Control Dock */}
       <div
-        className={`absolute left-1/2 -translate-x-1/2 transition-transform duration-200 ease-out w-[min(1040px,95vw)] ${
+        className={`absolute right-4 transition-transform duration-200 ease-out w-[min(1040px,95vw)] ${
           dockCollapsed ? 'bottom-0 translate-y-[calc(100%-36px)]' : 'bottom-4 translate-y-0'
         }`}
       >
-        <div className="flex justify-center">
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={() => setDockCollapsed((v) => !v)}

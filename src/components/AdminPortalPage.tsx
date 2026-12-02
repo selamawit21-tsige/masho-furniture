@@ -1410,7 +1410,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                         {/* Client & Workshop Notes */}
                         <div className="space-y-2 border-t border-[#E2DDD5] dark:border-[#3E3026] pt-4">
                           {selectedOrder.notes && (
-                            <div className="text-xs text-[#66625C] dark:text-[#C5B6A2] bg-[#F7F5F0] dark:bg-[#1B1410] border border-[#E2DDD5] dark:border-[#3E3026] p-3">
+                            <div className="whitespace-pre-wrap break-words text-xs text-[#66625C] dark:text-[#C5B6A2] bg-[#F7F5F0] dark:bg-[#1B1410] border border-[#E2DDD5] dark:border-[#3E3026] p-3">
                               <span className="font-mono uppercase text-[10px] text-[#C49A6C] block mb-1">
                                 Client Request Notes
                               </span>

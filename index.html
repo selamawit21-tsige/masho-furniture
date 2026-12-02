@@ -6,25 +6,47 @@
     <title>Custom Kitchens &amp; Furniture in Addis Ababa | MASHO Furniture</title>
     <meta name="description" content="MASHO Furniture designs and installs custom kitchens, walk-in closets, TV units, and open bars in Addis Ababa, Ethiopia. Explore finishes, estimate your project, and request a measurement." />
     <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="canonical" href="https://masho-furniture.vercel.app/" />
     <meta name="geo.region" content="ET-AA" />
     <meta name="geo.placename" content="Addis Ababa, Ethiopia" />
-    <meta property="og:title" content="MASHO Furniture — Architectural Interiors" />
+    <meta property="og:title" content="MASHO Furniture &mdash; Architectural Interiors" />
     <meta property="og:description" content="Custom kitchens, walk-in closets, TV units, and open bars designed and installed in Addis Ababa. Form. Finish. Function." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://masho-furniture.vercel.app/" />
+    <meta property="og:image" content="https://masho-furniture.vercel.app/assets/catalog/hero_kitchen.jpg" />
+    <meta property="og:image:alt" content="Custom cream and honey oak kitchen by MASHO Furniture in Addis Ababa" />
     <meta property="og:locale" content="en_ET" />
+    <meta property="og:locale:alternate" content="am_ET" />
     <meta property="og:site_name" content="MASHO Furniture" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MASHO Furniture &mdash; Custom Kitchens & Interiors" />
+    <meta name="twitter:description" content="Custom kitchens, closets, TV units, and open bars in Addis Ababa, Ethiopia." />
+    <meta name="twitter:image" content="https://masho-furniture.vercel.app/assets/catalog/hero_kitchen.jpg" />
     <meta name="theme-color" content="#181512" />
     <link rel="icon" type="image/jpeg" href="/masho-favicon.jpg" />
     <link rel="apple-touch-icon" href="/masho-favicon.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Ethiopic:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Ethiopic:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Ethiopic:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+      />
+    </noscript>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "HomeAndConstructionBusiness",
+        "@id": "https://masho-furniture.vercel.app/#business",
         "name": "MASHO Furniture",
+        "url": "https://masho-furniture.vercel.app/",
+        "image": "https://masho-furniture.vercel.app/assets/catalog/hero_kitchen.jpg",
         "description": "Custom kitchens, walk-in closets, TV units, and open bars designed and installed in Addis Ababa, Ethiopia.",
         "telephone": "+251911162287",
         "address": {
@@ -39,6 +61,19 @@
         },
         "availableLanguage": ["English", "Amharic"],
         "sameAs": ["https://t.me/Nahiilil", "https://t.me/mashoFurniture"]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://masho-furniture.vercel.app/#website",
+        "url": "https://masho-furniture.vercel.app/",
+        "name": "MASHO Furniture",
+        "inLanguage": ["en", "am"],
+        "publisher": {
+          "@id": "https://masho-furniture.vercel.app/#business"
+        }
       }
     </script>
     <script>
@@ -144,8 +179,6 @@
 
     <script>
       (function () {
-        var start = Date.now();
-        var minVisibleMs = 650;
         var dismissed = false;
 
         function dismissPreloader() {
@@ -159,16 +192,10 @@
           }, 600);
         }
 
-        function scheduleDismiss() {
-          var elapsed = Date.now() - start;
-          var wait = Math.max(0, minVisibleMs - elapsed);
-          setTimeout(dismissPreloader, wait);
-        }
-
         if (document.readyState === 'complete') {
-          scheduleDismiss();
+          dismissPreloader();
         } else {
-          window.addEventListener('load', scheduleDismiss, { once: true });
+          window.addEventListener('load', dismissPreloader, { once: true });
         }
         setTimeout(dismissPreloader, 3000);
       })();

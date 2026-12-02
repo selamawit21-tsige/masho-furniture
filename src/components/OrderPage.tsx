@@ -32,6 +32,7 @@ interface OrderPageProps {
   initialMaterial: MaterialId;
   initialAreaM2: number;
   initialIncludeVat: boolean;
+  initialNotes: string;
   orders: CustomOrderRecord[];
   onSubmitOrder: (order: CustomOrderRecord) => Promise<void>;
   onBackToCatalog: () => void;
@@ -56,6 +57,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({
   initialMaterial,
   initialAreaM2,
   initialIncludeVat,
+  initialNotes,
   orders,
   onSubmitOrder,
   onBackToCatalog,
@@ -73,7 +75,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({
   const [phone, setPhone] = useState('');
   const [subCity, setSubCity] = useState(ADDIS_SUBCITIES[0]);
   const [preferredDate, setPreferredDate] = useState('');
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(initialNotes);
   const [confirmedOrder, setConfirmedOrder] = useState<CustomOrderRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
@@ -251,6 +253,17 @@ export const OrderPage: React.FC<OrderPageProps> = ({
                   </div>
                 </div>
               </div>
+
+              {confirmedOrder.notes && (
+                <div className="mt-6 border-t border-[#E2DDD5] dark:border-[#3E3026] pt-5">
+                  <div className="text-xs uppercase tracking-wider text-[#66625C] dark:text-[#C5B6A2]">
+                    {lang === 'en' ? 'Pairing & entered measurements' : 'የተመረጡ ቁሳቁሶች እና የገቡ ልኬቶች'}
+                  </div>
+                  <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-[#66625C] dark:text-[#C5B6A2]">
+                    {confirmedOrder.notes}
+                  </pre>
+                </div>
+              )}
 
               <div className="mt-6 border-t border-[#E2DDD5] dark:border-[#3E3026] pt-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -644,7 +657,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({
                       : 'ተጨማሪ ማብራሪያ (የመገልገያ ዕቃዎች፣ የመስታወት ካቢኔት)'}
                   </label>
                   <textarea
-                    rows={3}
+                    rows={7}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={

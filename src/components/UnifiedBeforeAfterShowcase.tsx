@@ -181,6 +181,8 @@ export const UnifiedBeforeAfterShowcase: React.FC<UnifiedBeforeAfterShowcaseProp
                   src={activeProduct.interiorImage}
                   alt={`${activeProduct.titleEn} — ${afterLabel}`}
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   onError={() => setImgError(true)}
                   className="absolute inset-0 h-full w-full object-cover pointer-events-none"
                 />
@@ -192,6 +194,8 @@ export const UnifiedBeforeAfterShowcase: React.FC<UnifiedBeforeAfterShowcaseProp
                     src={activeProduct.exteriorImage}
                     alt={`${activeProduct.titleEn} — ${beforeLabel}`}
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     onError={() => setImgError(true)}
                     className="h-full w-full object-cover"
                   />
@@ -321,6 +325,8 @@ export const UnifiedBeforeAfterShowcase: React.FC<UnifiedBeforeAfterShowcaseProp
                         src={getFinishedThumb(item)}
                         alt={item.titleEn}
                         referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </div>

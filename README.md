@@ -40,4 +40,4 @@ The migration enables row-level security. Public visitors can submit orders and 
 
 ## Search visibility
 
-The site includes local business structured data, `robots.txt`, and `llms.txt`. Once the public domain is selected, add its canonical URL, sitemap, and social preview image before production launch. Confirm the showroom address and business phone are accurate in `index.html` before publishing.
+The site includes a canonical URL, social preview metadata, local-business and website structured data, `robots.txt`, `sitemap.xml`, and `llms.txt` for search engines and AI discovery. Confirm the showroom address and business phone in `index.html` before publishing changes to the business profile.
